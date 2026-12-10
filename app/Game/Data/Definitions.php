@@ -5,39 +5,62 @@ declare(strict_types=1);
 namespace App\Game\Data;
 
 /**
- * Cała treść i liczby do strojenia balansu w jednym miejscu.
- * To czyste dane: żadnej logiki, żadnych zależności od Laravela.
+ * Cała treść gry i liczby do strojenia balansu w jednym miejscu.
+ *
+ * To czyste dane: żadnej logiki i żadnych zależności od Laravela. Cały balans (ceny, koszty
+ * budynków, siły frakcji) stroi się tutaj, bez grzebania w algorytmach. Klucze angielskie
+ * są identyfikatorami w kodzie i JSON-ie, a polskie teksty ('name', 'desc') trafiają do gracza.
  */
 final class Definitions
 {
+    /** Dzień, po którego przetrwaniu gracz wygrywa grę. */
     public const WIN_DAY = 100;
+
+    /** Co ile dni zmienia się pora roku (po 30 dniach: jesień -> zima -> wiosna -> lato). */
     public const DAYS_PER_SEASON = 30;
 
+    /**
+     * Kanoniczna lista surowców. Cały kod iteruje po niej zamiast wymieniać surowce ręcznie,
+     * więc dodanie nowego surowca zaczyna się właśnie tutaj.
+     */
     public const RESOURCES = ['food', 'water', 'medicine', 'ammo', 'materials', 'fuel', 'artifacts'];
 
+    /** Polskie nazwy surowców wyświetlane graczowi (klucze angielskie są identyfikatorami w kodzie i JSON-ie). */
     public const RESOURCE_NAMES = [
         'food' => 'Jedzenie', 'water' => 'Woda', 'medicine' => 'Medykamenty', 'ammo' => 'Amunicja',
         'materials' => 'Materiały', 'fuel' => 'Paliwo', 'artifacts' => 'Artefakty',
     ];
 
+    /** Zapasy na starcie nowej gry. */
     public const START_RESOURCES = [
         'food' => 40, 'water' => 40, 'medicine' => 6, 'ammo' => 30, 'materials' => 30, 'fuel' => 10, 'artifacts' => 0,
     ];
 
-    /** Wartość wymienna jednostki (do handlu). */
+    /**
+     * Umowna wartość wymienna jednostki surowca. W grze nie ma pieniędzy: handel i ocena
+     * „uczciwości” wymiany liczą się w tych punktach (lek jest wart 4 jedzenia, artefakt 12).
+     */
     public const VALUES = [
         'food' => 1.0, 'water' => 1.0, 'medicine' => 4.0, 'ammo' => 2.0, 'materials' => 1.0, 'fuel' => 2.5, 'artifacts' => 12.0,
     ];
 
+    /** Sześć umiejętności ocalałych. Te same klucze występują w rolach, cechach i testach na wyprawach. */
     public const SKILLS = ['combat', 'stealth', 'scavenging', 'medicine', 'tech', 'farming'];
 
+    /** Zadania, które gracz przydziela osadnikom na dzień (klucz => polska nazwa). Każdy osadnik ma naraz jedno. */
     public const TASKS = [
         'farm' => 'Uprawa', 'water' => 'Woda', 'guard' => 'Straż', 'craft' => 'Rzemiosło',
         'build' => 'Budowa', 'tend' => 'Opieka medyczna', 'rest' => 'Odpoczynek',
     ];
 
+    /** Kolejność pór roku w cyklu. Aktualną porę liczy się z numeru dnia i DAYS_PER_SEASON. */
     public const SEASON_ORDER = ['autumn', 'winter', 'spring', 'summer'];
 
+    /**
+     * Parametry pór roku: 'name' (nazwa), 'food' i 'water' (mnożniki produkcji),
+     * 'cold' (czy trwa mróz i trzeba spalać paliwo na ogrzewanie).
+     * Zima tnie produkcję jedzenia do 35%, więc przed nią trzeba zrobić zapasy.
+     */
     public const SEASONS = [
         'autumn' => ['name' => 'Jesień', 'food' => 1.0, 'water' => 1.0, 'cold' => false],
         'winter' => ['name' => 'Zima', 'food' => 0.35, 'water' => 0.9, 'cold' => true],
@@ -45,6 +68,12 @@ final class Definitions
         'summer' => ['name' => 'Lato', 'food' => 1.2, 'water' => 0.8, 'cold' => false],
     ];
 
+    /**
+     * Budynki. Pola każdego wpisu: 'name' (nazwa), 'max' (maksymalny poziom),
+     * 'cost' (koszt JEDNEGO poziomu: surowiec => ilość), 'days' (ile dni trwa budowa poziomu),
+     * 'desc' (opis dla gracza). Dzielą się na obronę (palisada, wieża), produkcję
+     * (farma, filtr, warsztat) i wsparcie (ambulatorium, radiostacja, magazyn).
+     */
     public const BUILDINGS = [
         'palisade' => ['name' => 'Palisada', 'max' => 5, 'cost' => ['materials' => 25], 'days' => 2,
             'desc' => 'Obrona przed atakami (+6 na poziom).'],
@@ -64,8 +93,13 @@ final class Definitions
             'desc' => 'Limit zapasów (+100 na poziom).'],
     ];
 
+    /** Poziomy budynków na starcie gry: minimum potrzebne do przetrwania pierwszych dni. */
     public const START_BUILDINGS = ['farm' => 1, 'filter' => 1, 'palisade' => 1];
 
+    /**
+     * Role (archetypy) ocalałych. 'task' to domyślne zadanie, a 'skills' to bazowe poziomy
+     * umiejętności (0-4). Wyraźne profile sprawiają, że skład ekipy na wyprawę to realna decyzja.
+     */
     public const ROLES = [
         'scout' => ['name' => 'Zwiadowca', 'task' => 'guard',
             'skills' => ['combat' => 2, 'stealth' => 4, 'scavenging' => 3, 'medicine' => 0, 'tech' => 1, 'farming' => 1]],
@@ -79,6 +113,11 @@ final class Definitions
             'skills' => ['combat' => 1, 'stealth' => 1, 'scavenging' => 2, 'medicine' => 1, 'tech' => 1, 'farming' => 4]],
     ];
 
+    /**
+     * Cechy losowane ocalałym. 'skills' to premie lub kary do umiejętności, 'stress' to mnożnik
+     * przyrostu stresu (powyżej 1 = bardziej podatny), 'morale' to wpływ na morale całej osady.
+     * Cechy bez premii (Uzależniony, Dobry kucharz, Chorowity) mają efekty zakodowane w logice dnia.
+     */
     public const TRAITS = [
         'veteran' => ['name' => 'Weteran', 'skills' => ['combat' => 2], 'stress' => 0.8, 'morale' => 0],
         'coward' => ['name' => 'Tchórz', 'skills' => ['combat' => -1, 'stealth' => 1], 'stress' => 1.4, 'morale' => 0],
@@ -91,14 +130,19 @@ final class Definitions
         'handy' => ['name' => 'Złota rączka', 'skills' => ['tech' => 2], 'stress' => 1.0, 'morale' => 0],
     ];
 
+    /** Pula imion do generowania ocalałych. */
     public const FIRST_NAMES = ['Marek', 'Ola', 'Kuba', 'Ania', 'Tomek', 'Zosia', 'Piotr', 'Ewa', 'Bartek', 'Magda',
         'Staszek', 'Iga', 'Wojtek', 'Kasia', 'Darek', 'Hania', 'Leszek', 'Julka', 'Rafał', 'Basia', 'Mirek', 'Dorota',
         'Jarek', 'Natalia'];
 
+    /** Pula przydomków (nieodmiennych, żeby komunikaty brzmiały naturalnie), np. Marek „Szczur”. */
     public const NICKNAMES = ['Szczur', 'Doktor', 'Cień', 'Młot', 'Kruk', 'Cichy', 'Lis', 'Gruby', 'Iskra', 'Stary', 'Wąż', 'Sowa'];
 
     /**
-     * Typy lokacji. 'loot' = wagi surowców, 'danger' = trudność, 'zone' = strefa skażona (anomalie).
+     * Typy lokacji do eksploracji. 'danger' (1-4) to trudność wpływająca na testy i obrażenia,
+     * 'zone' oznacza strefę skażoną (anomalie), 'loot' to WAGI losowania surowców
+     * (nie procenty, więc nie muszą się sumować do 100), 'names' to nazwy do wylosowania.
+     * Każdy ważny surowiec ma „swoje” miejsce (leki: szpital, amunicja: koszary, artefakty: tylko strefa).
      */
     public const LOCATION_TYPES = [
         'supermarket' => ['danger' => 2, 'zone' => false, 'loot' => ['food' => 5, 'water' => 4, 'materials' => 1, 'medicine' => 1],
@@ -121,12 +165,18 @@ final class Definitions
             'names' => ['Pole anomalii', 'Skażona dolina', 'Spalony las']],
     ];
 
-    /** Zakres ilości na jedno losowanie łupu. */
+    /** Widełki [min, max] ilości surowca przypadające na jedno losowanie łupu. */
     public const LOOT_AMOUNT = [
         'food' => [3, 8], 'water' => [3, 8], 'medicine' => [1, 2], 'ammo' => [3, 7],
         'materials' => [4, 10], 'fuel' => [2, 5], 'artifacts' => [1, 1],
     ];
 
+    /**
+     * Frakcje sterowane przez komputer. Pola: 'name' i 'archetype' (opis), 'strength' (siła militarna),
+     * 'supplies' (zapasy), 'aggr' (agresywność 0-1), 'rel' (startowy stosunek do gracza, -100..100),
+     * 'controls' (typy lokacji kontrolowanych na mapie) oraz 'weights' - „osobowość” AI: jak bardzo
+     * frakcja lubi daną akcję (rozwój, ekspansja, wojna, rajd, handel, danina). Waga 0.0 wyłącza akcję.
+     */
     public const FACTIONS = [
         'garrison' => ['name' => 'Garnizon', 'archetype' => 'Wojsko', 'strength' => 60, 'supplies' => 50, 'aggr' => 0.5, 'rel' => 0,
             'weights' => ['develop' => 0.6, 'expand' => 1.0, 'war' => 0.8, 'raid' => 0.3, 'trade' => 0.0, 'tribute' => 0.6],
@@ -145,10 +195,10 @@ final class Definitions
             'controls' => ['village']],
     ];
 
-    /** Zasób, który frakcja chętnie kupuje po wyższej cenie. */
+    /** Surowiec, który frakcja chętnie kupuje po wyższej cenie (zachęta do handlu z konkretną frakcją). */
     public const FACTION_PREFERS = ['institute' => 'artifacts', 'garrison' => 'ammo'];
 
-    /** Relacje startowe między frakcjami [a, b, wartość]. */
+    /** Startowe relacje MIĘDZY frakcjami jako trójki [frakcja A, frakcja B, wartość od -100 do 100]. */
     public const FACTION_RELATIONS = [
         ['garrison', 'wolves', -50], ['garrison', 'institute', 10], ['garrison', 'caravan', 10], ['garrison', 'hope', -5],
         ['wolves', 'caravan', -40], ['wolves', 'hope', -40], ['wolves', 'institute', -20],
