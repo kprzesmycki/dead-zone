@@ -1,9 +1,19 @@
-<script setup>
-defineProps({ message: String })
+<script setup lang="ts">
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+
+defineProps<{ message: string }>()
 </script>
 
 <template>
-    <main class="p-8">
-        <h1 class="text-3xl font-bold">{{ message }}</h1>
+    <main class="mx-auto max-w-md p-8">
+        <Card>
+            <CardHeader>
+                <CardTitle>{{ message }}</CardTitle>
+            </CardHeader>
+            <CardContent>
+                <Button>Zacznij grę</Button>
+            </CardContent>
+        </Card>
     </main>
 </template>
